@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using TcgStore.Users;
 using TcgStore.Users.Auth;
 using TcgStore.Users.Data;
@@ -19,7 +20,10 @@ builder.Services.AddDbContext<UsersDbContext>(options =>
     options.UseNpgsql(config.PostgresConnection).UseSnakeCaseNamingConvention());
 
 builder.Services.AddGrpc();
-builder.Services.AddGrpcHealthChecks();
+// Without any registered check the health service answers UNKNOWN, and Kubernetes gRPC probes
+// (and grpc_health_probe) only accept SERVING. Reaching this check means the server is up.
+builder.Services.AddGrpcHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy());
 // Lets grpcurl and Postman discover the API without the .proto file.
 builder.Services.AddGrpcReflection();
 
